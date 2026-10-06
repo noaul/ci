@@ -52,6 +52,7 @@ export type CurrentWork = {
 /** The anchors the reading page gives its apparatus. */
 export const NOTES_ANCHOR = "notes";
 export const COMMENTARY_ANCHOR = "commentary";
+export const CITATIONS_ANCHOR = "cihua";
 
 export type LibraryLink = {
   href: string;

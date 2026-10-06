@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { createCitationIndex, resolveBlockQuote } from "@/lib/citations";
 import { Epub, type NavPoint } from "./epub.js";
 import { parsePoem } from "./profiles/anthology.js";
 import {
@@ -9,7 +10,7 @@ import {
   parseGelv,
   unmappedToneImages,
 } from "./profiles/cipu.js";
-import { type CihuaEntry, normalizeLine, parseCihua } from "./profiles/cihua.js";
+import { type CihuaEntry, parseCihua } from "./profiles/cihua.js";
 import { parseProse } from "./profiles/prose.js";
 import { IMAGE_TOKEN_RE, collectChars } from "./text.js";
 import { buildTunes } from "./tunes.js";
@@ -301,49 +302,19 @@ function main(): void {
   const allPoems = [...poemsByVolume.values()].flat();
   const { tunes, unmatched } = buildTunes(allPoems, gelvEntries, baixiangEntries);
 
-  // Resolve the poems 词话 entries quote against the corpus by their opening
-  // line. 人间词话 links its quotations internally; matching on the line itself
-  // reaches the reading page and works for the other four volumes too.
-  // Match on a prefix, not the whole line: the anthologies print a 片 as one
-  // continuous line while 词话 quotations break it into shorter ones, so the two
-  // never agree on where a line ends. A prefix that is ambiguous across poems is
-  // dropped rather than guessed at.
-  const PREFIX = 8;
-  const poemsByOpening = new Map<string, Poem[]>();
-  for (const p of allPoems) {
-    const key = normalizeLine(p.stanzas[0]?.[0] ?? "").slice(0, PREFIX);
-    if (key.length < PREFIX) continue;
-    let list = poemsByOpening.get(key);
-    if (!list) poemsByOpening.set(key, (list = []));
-    list.push(p);
-  }
-
+  // Resolve the poems 词话 entries quote against the corpus by their opening.
+  // 人间词话 links its quotations internally; matching on the text itself
+  // reaches the reading page and works for the other four volumes too. The
+  // matcher is shared with the site, which also links lines quoted in prose.
+  const citations = createCitationIndex(allPoems);
   let linkedQuotes = 0;
   let totalQuotes = 0;
-  let ambiguousQuotes = 0;
   for (const entries of cihuaByVolume.values()) {
     for (const entry of entries) {
       for (const quote of entry.quotes) {
         totalQuotes++;
-        const key = normalizeLine(quote.lines.join("")).slice(0, PREFIX);
-        if (key.length < PREFIX) continue;
-        const candidates = poemsByOpening.get(key);
-        if (!candidates?.length) continue;
-
-        let match = candidates[0];
-        if (candidates.length > 1) {
-          // 庭院深深深几许 appears under both 冯延巳《鹊踏枝》 and 欧阳修《蝶恋花》 —
-          // the book prints the disputed attribution twice. The quotation names
-          // its own poet, so use that rather than guessing.
-          const author = (quote.author ?? "").replace(/^［[^］]*］/, "").trim();
-          match = candidates.find((p) => author.includes(p.poet));
-          if (!match) {
-            ambiguousQuotes++;
-            continue;
-          }
-        }
-        quote.poemId = match!.id;
-        linkedQuotes++;
+        quote.poemId = resolveBlockQuote(citations, quote);
+        if (quote.poemId) linkedQuotes++;
       }
     }
   }
@@ -406,8 +377,7 @@ function main(): void {
   const cihuaTotal = [...cihuaByVolume.values()].reduce((n, e) => n + e.length, 0);
   console.log(
     `词话      ${cihuaTotal} entries across ${cihuaByVolume.size} volumes — ` +
-      `${linkedQuotes}/${totalQuotes} quoted poems linked to the corpus` +
-      (ambiguousQuotes ? ` (${ambiguousQuotes} left unlinked as ambiguous)` : ""),
+      `${linkedQuotes}/${totalQuotes} quoted poems linked to the corpus`,
   );
   console.log(`格律 tunes ${gelvEntries.length}  白香词谱 entries ${baixiangEntries.length}`);
   const withPattern = tunes.filter((t) => t.sourceBooks.length > 0);

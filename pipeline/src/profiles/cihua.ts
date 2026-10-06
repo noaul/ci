@@ -6,7 +6,7 @@ export type CihuaQuote = {
   title: string | null;
   author: string | null;
   lines: string[];
-  /** Poem in this corpus with the same opening line, if there is one. */
+  /** Poem in this corpus with the same opening, if there is one (`lib/citations.ts`). */
   poemId: string | null;
 };
 
@@ -115,9 +115,4 @@ export function parseCihua(html: string, section: string, sourceFile: string): D
   });
 
   return entries.filter((e) => e.paragraphs.length > 0 || e.quotes.length > 0 || e.heading);
-}
-
-/** Strip punctuation so a quoted opening line can be matched against the corpus. */
-export function normalizeLine(s: string): string {
-  return s.replace(/\{\{IMG:[^}]+\}\}/g, "").replace(/[^\p{Script=Han}]/gu, "");
 }

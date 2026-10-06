@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@/app/_components/StaticLink";
 import { notFound } from "next/navigation";
-import { CommentaryList, NoteList } from "@/app/_components/Annotations";
+import { CitationList, CommentaryList, NoteList } from "@/app/_components/Annotations";
 import { PublishWork } from "@/app/_components/library/LibraryContext";
 import { Numeral } from "@/app/_components/Numeral";
 import { PoemBody } from "@/app/_components/PoemBody";
@@ -11,6 +11,7 @@ import {
   getAllPoems,
   getNeighbours,
   getPoem,
+  getPoemCitations,
   getPoet,
   getTuneByName,
   getVolume,
@@ -151,6 +152,7 @@ export default async function PoemPage({ params }: { params: Promise<Params> }) 
 
       <NoteList notes={poem.notes} />
       <CommentaryList commentary={poem.commentary} />
+      <CitationList citations={getPoemCitations(poem.id)} />
 
       <nav className="mt-14 flex items-stretch justify-between gap-4 border-t border-rule pt-5 text-sm">
         {prev ? (

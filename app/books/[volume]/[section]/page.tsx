@@ -3,10 +3,12 @@ import Link from "@/app/_components/StaticLink";
 import { notFound } from "next/navigation";
 import { Numeral } from "@/app/_components/Numeral";
 import { RareText } from "@/app/_components/RareText";
+import { type QuotedSpan, segmentParagraph } from "@/lib/citations";
 import {
   getBookVolumes,
   getCihuaEntriesBySection,
   getCihuaSections,
+  getEntryQuotedSpans,
   getVolume,
   sectionSlug,
 } from "@/lib/content";
@@ -74,7 +76,7 @@ export default async function BookSectionPage({ params }: { params: Promise<Para
 
             {entry.paragraphs.map((p, i) => (
               <p key={i} className="mt-2 leading-8 text-ink-soft">
-                <RareText>{p}</RareText>
+                <CitedText text={p} spans={getEntryQuotedSpans(entry.id)[i] ?? []} />
               </p>
             ))}
 
@@ -129,5 +131,18 @@ export default async function BookSectionPage({ params }: { params: Promise<Para
         ))}
       </nav>
     </div>
+  );
+}
+
+/** A 词话 paragraph, with each line it quotes from the book leading to that poem. */
+function CitedText({ text, spans }: { text: string; spans: QuotedSpan[] }) {
+  return segmentParagraph(text, spans).map((segment, i) =>
+    segment.poemId ? (
+      <Link key={i} href={`/poems/${segment.poemId}/`} className="ci-cite">
+        <RareText>{segment.text}</RareText>
+      </Link>
+    ) : (
+      <RareText key={i}>{segment.text}</RareText>
+    ),
   );
 }

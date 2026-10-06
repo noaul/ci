@@ -127,6 +127,22 @@ export function LibraryDrawer({ tone = "masthead" }: { tone?: "masthead" | "jour
       <span className="ci-drawer-scrim" aria-hidden="true" onClick={() => close(true)} />
 
       <div className="ci-drawer-panel" role="dialog" aria-modal="true" aria-label="书目">
+        {/* A plain GET form: it reaches 检索 with the query whether or not
+            the drawer's scripts ever ran. */}
+        <form action="/search/" method="get" role="search" className="ci-drawer-search">
+          <label htmlFor={`ci-drawer-search-${tone}`} className="sr-only">
+            检索全书
+          </label>
+          <input
+            id={`ci-drawer-search-${tone}`}
+            type="search"
+            name="q"
+            placeholder="检索词句、词牌、词人"
+            autoComplete="off"
+            enterKeyHint="search"
+          />
+        </form>
+
         <nav aria-label="书目内容">
           {groups.map((group) => (
             <section key={group.id} className="ci-drawer-group">
